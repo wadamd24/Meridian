@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meridian</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: dark, single-theme "mission control". One gold meridian line runs through the page:
+   the globe in the hero, the 14-day scrubber, and the progress bar in the preview window. */
+:root {
+  color-scheme: dark;
+  --bg: #070b12;
+  --panel: rgba(255,255,255,0.035);
+  --panel-solid: #0e141e;
+  --edge: rgba(176,198,230,0.14);
+  --edge-strong: rgba(176,198,230,0.28);
+  --ink: #eef3fa;
+  --muted: #93a2b8;
+  --gold: #f2b544;
+  --gold-soft: rgba(242,181,68,0.14);
+  --cyan: #6fd6f2;
+  --good: #4fd39a;
+  --display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(111,214,242,0.10), transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, rgba(242,181,68,0.07), transparent 60%),
+    var(--bg);
+  color: var(--ink); font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::after { /* faint survey grid */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background-image: linear-gradient(var(--edge) 1px, transparent 1px), linear-gradient(90deg, var(--edge) 1px, transparent 1px);
+  background-size: 64px 64px; opacity: 0.25;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%);
+}
+.wrap { max-width: 1120px; margin: 0 auto; }
+section { padding-block: 88px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.08; text-wrap: balance; margin: 0; font-weight: 700; }
+h1 { font-size: clamp(2.3rem, 6.2vw, 4.4rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.5rem); letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; font-weight: 500; }
+p { margin: 0; max-width: 62ch; }
+.eyebrow { font: 500 0.75rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.muted { color: var(--muted); }
+.head { display: grid; gap: 14px; margin-bottom: 40px; }
+.draft { background: var(--gold); color: #1d1300; font: 500 0.75rem var(--mono); text-align: center; padding: 6px 12px; border-radius: 0 0 8px 8px; max-width: 1120px; margin: 0 auto; }
+.gold { color: var(--gold); }
+
+nav { display: flex; justify-content: space-between; align-items: center; padding-block: 22px; gap: 16px; }
+.logo { font: 700 1.05rem var(--display); display: flex; align-items: center; gap: 10px; letter-spacing: 0.04em; }
+.logo svg { width: 28px; height: 28px; }
+.navlinks { display: flex; gap: 24px; align-items: center; font-size: 0.92rem; }
+.navlinks a { color: var(--muted); text-decoration: none; }
+.navlinks a:hover { color: var(--ink); }
+@media (max-width: 720px) { .navlinks a.hide-sm { display: none; } }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; background: var(--gold); color: #1d1300; font-weight: 600;
+  text-decoration: none; border: 0; cursor: pointer; font-size: 0.98rem;
+  box-shadow: 0 0 0 1px rgba(242,181,68,0.5), 0 8px 30px rgba(242,181,68,0.25);
+}
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge-strong); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; padding-block: 40px 72px; }
+.hero > div { display: grid; gap: 24px; min-width: 0; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 22px; font: 500 0.8rem var(--mono); color: var(--muted); }
+.facts span::before { content: "◆ "; color: var(--gold); }
+.globe { position: relative; aspect-ratio: 1; max-width: 100%; width: 100%; }
+.globe canvas { width: 100%; height: 100%; display: block; }
+.globe .readout {
+  position: absolute; left: 6%; bottom: 8%; font: 500 0.72rem var(--mono); color: var(--muted);
+  background: rgba(7,11,18,0.7); border: 1px solid var(--edge); border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px);
+}
+.readout b { color: var(--gold); font-weight: 500; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } .globe { max-width: 420px; margin: 0 auto; } }
+
+/* Trust strip */
+.trust { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; background: var(--edge); border: 1px solid var(--edge); border-radius: 16px; overflow: hidden; }
+.trust div { background: var(--panel-solid); padding: 22px; display: grid; gap: 6px; }
+.trust strong { font: 700 1rem var(--display); }
+.trust span { color: var(--muted); font-size: 0.92rem; }
+
+/* Scrubber */
+.console { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .console { grid-template-columns: 1fr; } }
+.daylist { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.daylist button {
+  font: 500 0.82rem var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--edge);
+  border-radius: 10px; min-height: 44px; cursor: pointer;
+}
+.daylist button.key { color: var(--ink); border-color: var(--edge-strong); }
+.daylist button[aria-pressed="true"] { background: var(--gold); color: #1d1300; border-color: var(--gold); }
+.daycopy { margin-top: 20px; display: grid; gap: 8px; min-height: 120px; }
+.daycopy .tag { font: 500 0.75rem var(--mono); color: var(--gold); letter-spacing: 0.1em; text-transform: uppercase; }
+.daycopy h3 { font-size: 1.25rem; font-weight: 700; }
+
+.window { background: var(--panel-solid); border: 1px solid var(--edge-strong); border-radius: 14px; overflow: hidden; min-width: 0; box-shadow: 0 30px 80px rgba(0,0,0,0.45); }
+.chrome { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--edge); font: 500 0.75rem var(--mono); color: var(--muted); }
+.chrome i { width: 10px; height: 10px; border-radius: 50%; background: var(--edge-strong); display: inline-block; }
+.url { flex: 1; background: rgba(255,255,255,0.04); border-radius: 6px; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.progress { height: 3px; background: var(--edge); }
+.progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--cyan)); transition: width 0.5s ease; }
+.app { display: grid; grid-template-columns: 150px 1fr; min-height: 300px; }
+@media (max-width: 520px) { .app { grid-template-columns: 1fr; } .side { display: none; } }
+.side { border-right: 1px solid var(--edge); padding: 16px; display: grid; gap: 10px; align-content: start; }
+.mainpane { padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.blk { border-radius: 8px; background: rgba(255,255,255,0.05); transition: background 0.4s ease, opacity 0.4s ease; }
+.blk.line { height: 10px; }
+.blk.real { background: rgba(111,214,242,0.16); }
+.blk.done { background: rgba(79,211,154,0.18); }
+.rows { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 1fr 70px 60px; gap: 10px; }
+.row .blk { height: 26px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stats .blk { height: 54px; }
+.stamp { justify-self: start; font: 500 0.72rem var(--mono); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--edge-strong); color: var(--muted); }
+.stamp.live { border-color: var(--good); color: var(--good); }
+
+/* Plan + pricing */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 28px; display: grid; gap: 16px; align-content: start; min-width: 0; backdrop-filter: blur(8px); }
+.card.featured { border-color: rgba(242,181,68,0.55); box-shadow: 0 0 0 1px rgba(242,181,68,0.25), 0 20px 60px rgba(242,181,68,0.08); }
+.price { font: 700 2rem var(--display); font-variant-numeric: tabular-nums; }
+.card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.card li { padding-left: 24px; position: relative; }
+.card li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 12px; height: 2px; background: var(--gold); }
+.badge { justify-self: start; font: 500 0.7rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); padding: 4px 10px; border-radius: 999px; }
+.terms { margin-top: 18px; color: var(--muted); font-size: 0.95rem; }
+
+.plan { font-size: 0.92rem; }
+.plan dl { display: grid; grid-template-columns: 130px 1fr; gap: 10px 16px; margin: 0; }
+.plan dt { font: 500 0.75rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; padding-top: 2px; }
+.plan dd { margin: 0; }
+@media (max-width: 480px) { .plan dl { grid-template-columns: 1fr; gap: 4px; } .plan dd { margin-bottom: 8px; } }
+.sig { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--edge-strong); padding-top: 14px; font: 500 0.75rem var(--mono); color: var(--muted); flex-wrap: wrap; }
+
+/* Work */
+.work { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.shot { height: 150px; border-radius: 10px; border: 1px solid var(--edge); position: relative; overflow: hidden; }
+.shot.sephos { background: linear-gradient(160deg, #fbf3e4, #f5d79c); }
+.shot.merite { background: linear-gradient(160deg, #111, #1c1a14); }
+.shot b { position: absolute; left: 16px; top: 16px; font: 700 1rem var(--display); }
+.shot.sephos b { color: #1b1306; } .shot.merite b { color: #c9a84c; }
+.shot .bar { position: absolute; left: 16px; right: 16px; height: 12px; border-radius: 6px; }
+.shot.sephos .bar { background: rgba(27,19,6,0.12); } .shot.merite .bar { background: rgba(201,168,76,0.18); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tags span { font: 500 0.72rem var(--mono); color: var(--muted); border: 1px solid var(--edge); border-radius: 999px; padding: 4px 10px; }
+
+/* How we build */
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--edge); border: 1px solid var(--edge); border-radius: 16px; overflow: hidden; }
+.how div { background: var(--panel-solid); padding: 26px; display: grid; gap: 10px; align-content: start; }
+.how .k { font: 500 0.72rem var(--mono); color: var(--cyan); letter-spacing: 0.1em; text-transform: uppercase; }
+
+.founder { display: grid; grid-template-columns: 120px 1fr; gap: 24px; align-items: center; }
+.avatar { width: 120px; height: 120px; border-radius: 50%; border: 1px dashed var(--edge-strong); display: grid; place-items: center; font: 500 0.7rem var(--mono); color: var(--muted); text-align: center; padding: 10px; }
+@media (max-width: 520px) { .founder { grid-template-columns: 1fr; } }
+
+details { border-bottom: 1px solid var(--edge); padding-block: 18px; }
+summary { cursor: pointer; font-weight: 600; font-size: 1.02rem; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::after { content: "+"; color: var(--gold); font-family: var(--mono); }
+details[open] summary::after { content: "–"; }
+details p { margin-top: 10px; color: var(--muted); }
+
+.final { text-align: center; display: grid; gap: 20px; justify-items: center; padding: 56px 24px; border-radius: 20px; border: 1px solid var(--edge-strong);
+  background: radial-gradient(600px 240px at 50% 0%, rgba(242,181,68,0.14), transparent 70%), var(--panel-solid); }
+.final p { margin: 0 auto; }
+.ph { font: 500 0.8rem var(--mono); color: var(--muted); border: 1px dashed var(--edge-strong); padding: 10px 14px; border-radius: 10px; }
+.contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+footer { padding-block: 40px; color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+@media (prefers-reduced-motion: reduce) { .progress div, .blk { transition: none; } }
+</style>
+</head>
+<body>
+<div class="draft">Draft preview · contact details and domain to be added at launch</div>
+<div class="wrap">
+  <nav>
+    <div class="logo">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#93a2b8" stroke-width="1.5"/><ellipse cx="14" cy="14" rx="5" ry="12" fill="none" stroke="#f2b544" stroke-width="2"/></svg>
+      MERIDIAN
+    </div>
+    <div class="navlinks">
+      <a class="hide-sm" href="#build">The 14 days</a>
+      <a class="hide-sm" href="#pricing">Pricing</a>
+      <a class="hide-sm" href="#work">Work</a>
+      <a class="btn ghost" href="#book">Book a call</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow">Product studio · Nigeria</span>
+      <h1>Your product,<br>live in <span class="gold">14&nbsp;days.</span></h1>
+      <p class="lead">Meridian builds web products for Nigerian startups and businesses. Fixed scope, fixed price, fixed date, and a live preview you can open from day three.</p>
+      <div class="actions">
+        <a class="btn" href="#book">Book a free call</a>
+        <a class="btn ghost" href="#build">See the 14 days</a>
+      </div>
+      <div class="facts"><span>From ₦1.5M</span><span>50% on delivery</span><span>You own the code</span></div>
+    </div>
+    <div class="globe">
+      <canvas id="globe" aria-label="A rotating globe with one highlighted meridian line" role="img"></canvas>
+      <div class="readout">BUILD CLOCK · <b id="clock">DAY 01 / 14</b></div>
+    </div>
+  </header>
+
+  <div class="trust">
+    <div><strong>Fixed scope</strong><span>A one-page plan you sign before we start.</span></div>
+    <div><strong>Fixed price</strong><span>Half upfront, half when it's live.</span></div>
+    <div><strong>Fixed date</strong><span>14 days from plan to launch.</span></div>
+    <div><strong>Yours</strong><span>Your domain, your code, 30 days of fixes.</span></div>
+  </div>
+
+  <section id="build" aria-labelledby="build-h">
+    <div class="head">
+      <span class="eyebrow">Watch it get built</span>
+      <h2 id="build-h">Pick a day. See what you'd see.</h2>
+      <p class="muted">You never wait in the dark. Tap through the build as a client experiences it.</p>
+    </div>
+    <div class="console">
+      <div>
+        <div class="daylist" id="days" role="group" aria-label="Choose a day"></div>
+        <div class="daycopy" aria-live="polite">
+          <span class="tag" id="dtag"></span>
+          <h3 id="dtitle"></h3>
+          <p class="muted" id="dtext"></p>
+        </div>
+      </div>
+      <div class="window" aria-hidden="true">
+        <div class="chrome"><i></i><i></i><i></i><span class="url" id="url">preview.meridian.ng/your-product</span></div>
+        <div class="progress"><div id="bar"></div></div>
+        <div class="app">
+          <div class="side">
+            <div class="blk line" data-at="3" style="width:80%"></div>
+            <div class="blk line" data-at="3" style="width:60%"></div>
+            <div class="blk line" data-at="6" style="width:70%"></div>
+            <div class="blk line" data-at="9" style="width:55%"></div>
+          </div>
+          <div class="mainpane">
+            <span class="stamp" id="stamp">PLAN</span>
+            <div class="blk line" data-at="2" style="width:45%; height:16px"></div>
+            <div class="stats"><div class="blk" data-at="6"></div><div class="blk" data-at="7"></div><div class="blk" data-at="9"></div></div>
+            <div class="rows">
+              <div class="row"><div class="blk" data-at="3"></div><div class="blk" data-at="5"></div><div class="blk" data-at="8"></div></div>
+              <div class="row"><div class="blk" data-at="3"></div><div class="blk" data-at="5"></div><div class="blk" data-at="8"></div></div>
+              <div class="row"><div class="blk" data-at="4"></div><div class="blk" data-at="6"></div><div class="blk" data-at="9"></div></div>
+              <div class="row"><div class="blk" data-at="4"></div><div class="blk" data-at="7"></div><div class="blk" data-at="9"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="plan-h">
+    <div class="grid2" style="align-items:center">
+      <div class="head" style="margin:0">
+        <span class="eyebrow">Day 1</span>
+        <h2 id="plan-h">Everything agreed on one page.</h2>
+        <p class="muted">Projects slip when scope keeps growing. Ours doesn't: you sign a plan that says exactly what launches on day 14. Anything new becomes a second phase with its own price, never a delay.</p>
+      </div>
+      <div class="card plan" aria-label="Example build plan">
+        <span class="badge">Example plan</span>
+        <dl>
+          <dt>Product</dt><dd>Online booking for a physiotherapy clinic</dd>
+          <dt>Users</dt><dd>Patients, front desk, two therapists</dd>
+          <dt>Core workflow</dt><dd>Patient books a slot · clinic confirms · reminder sent</dd>
+          <dt>Included</dt><dd>Sign-in, admin view, works on phones, your domain</dd>
+          <dt>Not included</dt><dd>Payments, mobile app</dd>
+          <dt>Price</dt><dd>₦1,500,000 · Standard</dd>
+          <dt>Launch</dt><dd>Day 14</dd>
+        </dl>
+        <div class="sig"><span>CLIENT SIGNATURE ________</span><span>MERIDIAN ________</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" aria-labelledby="pricing-h">
+    <div class="head">
+      <span class="eyebrow">Pricing</span>
+      <h2 id="pricing-h">Two ways to build. Same 14 days.</h2>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Standard</h3>
+        <div class="price">₦1,500,000</div>
+        <ul>
+          <li>A focused web product, live in 14 days</li>
+          <li>Live preview link and two demos</li>
+          <li>One round of changes</li>
+          <li>Email contact during the build</li>
+        </ul>
+      </div>
+      <div class="card featured">
+        <span class="badge">Most involved</span>
+        <h3>Hands-on</h3>
+        <div class="price">₦2,000,000</div>
+        <ul>
+          <li>Everything in Standard</li>
+          <li>A design session before we build</li>
+          <li>A short update every working day</li>
+          <li>Two rounds of changes, plus small tweaks as you go</li>
+          <li>A direct chat line during the build</li>
+        </ul>
+      </div>
+    </div>
+    <p class="terms">Both: 50% when you sign the plan, 50% when it's live. You own the code, and bugs are fixed free for 30 days. Not yet on offer: native mobile apps, payment-heavy fintech and marketplaces.</p>
+  </section>
+
+  <section aria-labelledby="engine-h">
+    <div class="head">
+      <span class="eyebrow">How we're this fast</span>
+      <h2 id="engine-h">An AI engineering team, with a person accountable.</h2>
+    </div>
+    <div class="how">
+      <div><span class="k">Build</span><h3>Specialist AI builders</h3><p class="muted">Separate agents for foundations, logic and screens work in parallel on your plan.</p></div>
+      <div><span class="k">Check</span><h3>Every change inspected</h3><p class="muted">An independent reviewer tests each change against your plan before it reaches your preview.</p></div>
+      <div><span class="k">Sign off</span><h3>A person approves</h3><p class="muted">Nothing reaches you or your customers without a human sign-off.</p></div>
+      <div><span class="k">Stack</span><h3>Modern foundations</h3><p class="muted">Built on Next.js, Supabase and Vercel, the tools used by fast-growing startups.</p></div>
+    </div>
+  </section>
+
+  <section id="work" aria-labelledby="work-h">
+    <div class="head">
+      <span class="eyebrow">Our work</span>
+      <h2 id="work-h">We build our own products this way.</h2>
+    </div>
+    <div class="work">
+      <div class="card">
+        <div class="shot sephos" aria-hidden="true"><b>Sephos</b><div class="bar" style="top:60px;width:70%"></div><div class="bar" style="top:84px;width:50%"></div><div class="bar" style="top:108px;width:62%"></div></div>
+        <h3>Sephos</h3>
+        <p class="muted">A political education app that helps young voters understand the issues, with every factual claim sourced.</p>
+        <div class="tags"><span>Consumer app</span><span>Mobile-first</span></div>
+      </div>
+      <div class="card">
+        <div class="shot merite" aria-hidden="true"><b>Merité</b><div class="bar" style="top:60px;width:66%"></div><div class="bar" style="top:84px;width:44%"></div><div class="bar" style="top:108px;width:58%"></div></div>
+        <h3>Merité</h3>
+        <p class="muted">Skills-first hiring for Nigeria. Candidates prove their skills in an assessment, and verified employers shortlist them.</p>
+        <div class="tags"><span>Two-sided platform</span><span>Low-bandwidth</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="founder-h">
+    <div class="card">
+      <div style="display:grid; gap:10px">
+        <span class="eyebrow">Who you'll work with</span>
+        <h2 id="founder-h" style="font-size:1.5rem">Dahiru, founder</h2>
+        <p class="muted">You speak to me from the first call to launch day. I sign off every release myself.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="faq-h">
+    <div class="head"><h2 id="faq-h">Questions</h2></div>
+    <details><summary>Is 14 days real?</summary><p>Yes, for a focused product. We agree the scope in writing before we start, which is what keeps it on time.</p></details>
+    <details><summary>What if I need more later?</summary><p>New features after launch are quoted separately. Bug fixes are free for 30 days.</p></details>
+    <details><summary>Do I own it?</summary><p>Yes. The code, the product and the domain are yours.</p></details>
+    <details><summary>How do I pay?</summary><p>Half when you sign the plan, half when it's live.</p></details>
+    <details><summary>What can't you build yet?</summary><p>Native iOS or Android apps, payment-heavy fintech and marketplaces. We'll tell you on the first call if your idea is a fit.</p></details>
+  </section>
+
+  <section id="book" aria-labelledby="book-h">
+    <div class="final">
+      <span class="eyebrow">Start your 14 days</span>
+      <h2 id="book-h">Tell us what you need.</h2>
+      <p class="muted">A free 20-minute call. You'll leave with a plan and a fixed price.</p>
+      <span class="ph">Bookings open soon</span>
+    </div>
+  </section>
+
+  <footer><span>© 2026 Meridian</span><span>Built in Nigeria</span></footer>
+</div>
+
+<script>
+(() => {
+  // 14-day scrubber
+  const DAYS = {
+    1: ["Plan", "You sign the plan", "One page: what launches on day 14, what doesn't, and the fixed price."],
+    2: ["Building", "Foundations go in", "Sign-in, database and hosting are set up from our tested base."],
+    3: ["Preview", "Your preview link is live", "Open it on your phone. The first screens are already there."],
+    4: ["Building", "Screens take shape", "Your core workflow starts to appear in the preview."],
+    5: ["Demo", "First demo, your changes", "We walk you through it and take your round of changes."],
+    6: ["Building", "Your changes land", "Feedback from the demo goes straight into the preview."],
+    7: ["Building", "Data starts flowing", "Real records move through your workflow."],
+    8: ["Building", "Admin view", "Your team gets the controls they need."],
+    9: ["Preview", "Full workflow working", "Every step of the plan works end to end in your preview."],
+    10: ["Demo", "Final demo and sign-off", "You confirm everything on the plan is there."],
+    11: ["Launch prep", "Checks and polish", "Testing on real phones and slow connections."],
+    12: ["Launch prep", "Your domain connected", "We point your domain at the product."],
+    13: ["Launch prep", "Handover", "Code, logins and a short guide for your team."],
+    14: ["Live", "Live on your domain", "Your customers can use it. Bug fixes are free for 30 days."]
+  };
+  const KEY = [1, 3, 5, 9, 10, 14];
+  const list = document.getElementById("days");
+  const blocks = [...document.querySelectorAll("[data-at]")];
+  const stamp = document.getElementById("stamp");
+  function show(d) {
+    const [tag, title, text] = DAYS[d];
+    document.getElementById("dtag").textContent = "Day " + d + " · " + tag;
+    document.getElementById("dtitle").textContent = title;
+    document.getElementById("dtext").textContent = text;
+    document.getElementById("bar").style.width = (d / 14 * 100) + "%";
+    document.getElementById("url").textContent = d >= 12 ? "yourbusiness.ng" : "preview.meridian.ng/your-product";
+    blocks.forEach(b => {
+      const at = +b.dataset.at;
+      b.classList.toggle("real", d >= at && d < 14);
+      b.classList.toggle("done", d >= 14);
+      b.style.opacity = d >= at ? 1 : 0.35;
+    });
+    stamp.textContent = d >= 14 ? "LIVE" : d >= 3 ? "PREVIEW · DAY " + d : "PLAN";
+    stamp.classList.toggle("live", d >= 14);
+    list.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === d)));
+  }
+  for (let d = 1; d <= 14; d++) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.d = d; b.textContent = String(d).padStart(2, "0");
+    b.setAttribute("aria-label", "Day " + d);
+    if (KEY.includes(d)) b.classList.add("key");
+    b.addEventListener("click", () => show(d));
+    list.appendChild(b);
+  }
+  show(5);
+
+  // Globe with one gold meridian
+  const canvas = document.getElementById("globe");
+  const ctx = canvas.getContext("2d");
+  const clock = document.getElementById("clock");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w = 0, rot = 0.6, day = 1, last = 0;
+  function size() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    w = r.width; canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function proj(lat, lon) {
+    const R = w * 0.4, c = w / 2, tilt = 0.35;
+    let x = Math.cos(lat) * Math.sin(lon + rot), y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lon + rot);
+    const y2 = y * Math.cos(tilt) - z * Math.sin(tilt), z2 = y * Math.sin(tilt) + z * Math.cos(tilt);
+    return [c + x * R, c - y2 * R, z2];
+  }
+  function line(points, color, width) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const front = (a[2] + b[2]) / 2;
+      ctx.strokeStyle = color; ctx.globalAlpha = front > 0 ? 1 : 0.18; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function draw() {
+    ctx.clearRect(0, 0, w, w);
+    const g = ctx.createRadialGradient(w * 0.42, w * 0.38, w * 0.05, w / 2, w / 2, w * 0.42);
+    g.addColorStop(0, "rgba(111,214,242,0.10)"); g.addColorStop(1, "rgba(111,214,242,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(w / 2, w / 2, w * 0.4, 0, Math.PI * 2); ctx.fill();
+    const grid = "rgba(176,198,230,0.35)";
+    for (let la = -60; la <= 60; la += 30) {
+      const pts = []; for (let lo = 0; lo <= 360; lo += 6) pts.push(proj(la * Math.PI / 180, lo * Math.PI / 180)); line(pts, grid, 0.8);
+    }
+    for (let lo = 0; lo < 360; lo += 30) {
+      const pts = []; for (let la = -90; la <= 90; la += 6) pts.push(proj(la * Math.PI / 180, lo * Math.PI / 180)); line(pts, grid, 0.8);
+    }
+    // The meridian: gold, filling up as the build clock advances
+    const full = [], lit = [];
+    for (let la = -90; la <= 90; la += 3) {
+      const p = proj(la * Math.PI / 180, 0); full.push(p);
+      if ((la + 90) / 180 <= day / 14) lit.push(p);
+    }
+    line(full, "rgba(242,181,68,0.25)", 2);
+    ctx.shadowColor = "rgba(242,181,68,0.8)"; ctx.shadowBlur = 12;
+    line(lit, "#f2b544", 3);
+    ctx.shadowBlur = 0;
+    if (lit.length) {
+      const t = lit[lit.length - 1]; ctx.fillStyle = "#f2b544";
+      ctx.beginPath(); ctx.arc(t[0], t[1], 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function frame(t) {
+    if (!reduce) rot += 0.0025;
+    if (t - last > 900) { day = day >= 14 ? 1 : day + 1; last = t; clock.textContent = "DAY " + String(day).padStart(2, "0") + " / 14"; }
+    draw();
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  size(); addEventListener("resize", () => { size(); draw(); });
+  if (reduce) { day = 14; clock.textContent = "DAY 14 / 14"; draw(); } else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
