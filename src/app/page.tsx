@@ -1,4 +1,5 @@
 import Globe from "@/components/Globe";
+import EnquiryForm from "@/components/EnquiryForm";
 import Scrubber from "@/components/Scrubber";
 
 const FAQ = [
@@ -213,7 +214,7 @@ export default function Home() {
             <span className="eyebrow">Start your 14 days</span>
             <h2 id="book-h">Tell us what you need.</h2>
             <p className="muted">A free 20-minute call. You&apos;ll leave with a plan and a fixed price.</p>
-            <span className="ph">Bookings open soon</span>
+            <EnquiryForm />
           </div>
         </section>
 
