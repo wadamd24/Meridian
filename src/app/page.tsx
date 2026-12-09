@@ -22,24 +22,29 @@ const FAQ = [
 export default function Home() {
   return (
     <>
-      <div className="draft">Draft preview · contact details and domain to be added at launch</div>
-      <div className="wrap">
-        <nav>
-          <div className="logo">
-            <svg viewBox="0 0 28 28" aria-hidden="true">
-              <circle cx="14" cy="14" r="12" fill="none" stroke="#93a2b8" strokeWidth="1.5" />
-              <ellipse cx="14" cy="14" rx="5" ry="12" fill="none" stroke="#f2b544" strokeWidth="2" />
-            </svg>
-            MERIDIAN
-          </div>
-          <div className="navlinks">
-            <a className="hide-sm" href="#build">The 14 days</a>
-            <a className="hide-sm" href="#pricing">Pricing</a>
-            <a className="hide-sm" href="#work">Work</a>
-            <a className="btn ghost" href="#book">Book a call</a>
-          </div>
-        </nav>
+      <a className="skip" href="#main">Skip to content</a>
+      <header>
+        <div className="draft">Draft preview · contact details and domain to be added at launch</div>
+        <div className="wrap">
+          <nav aria-label="Main">
+            <div className="logo">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="12" fill="none" stroke="#93a2b8" strokeWidth="1.5" />
+                <ellipse cx="14" cy="14" rx="5" ry="12" fill="none" stroke="#f2b544" strokeWidth="2" />
+              </svg>
+              MERIDIAN
+            </div>
+            <div className="navlinks">
+              <a className="hide-sm" href="#build">The 14 days</a>
+              <a className="hide-sm" href="#pricing">Pricing</a>
+              <a className="hide-sm" href="#work">Work</a>
+              <a className="btn ghost" href="#book">Book a call</a>
+            </div>
+          </nav>
+        </div>
+      </header>
 
+      <main id="main" className="wrap" tabIndex={-1}>
         <header className="hero">
           <div>
             <span className="eyebrow">Product studio · Nigeria</span>
@@ -217,12 +222,12 @@ export default function Home() {
             <EnquiryForm />
           </div>
         </section>
+      </main>
 
-        <footer>
-          <span>© 2026 Meridian</span>
-          <span>Built in Nigeria</span>
-        </footer>
-      </div>
+      <footer className="wrap">
+        <span>© 2026 Meridian</span>
+        <span>Built in Nigeria</span>
+      </footer>
     </>
   );
 }

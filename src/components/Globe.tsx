@@ -20,6 +20,7 @@ export default function Globe() {
     let day = 1;
     let last = 0;
     let raf = 0;
+    let visible = true;
 
     function size() {
       if (!canvas || !ctx) return;
@@ -113,8 +114,18 @@ export default function Globe() {
         if (clock) clock.textContent = "DAY " + String(day).padStart(2, "0") + " / 14";
       }
       draw();
-      if (!reduce) raf = requestAnimationFrame(frame);
+      if (!reduce && visible) raf = requestAnimationFrame(frame);
     }
+
+    // Stop drawing while the globe is scrolled out of view: saves CPU and battery on low-end phones.
+    const observer = new IntersectionObserver(([entry]) => {
+      const wasVisible = visible;
+      visible = entry.isIntersecting;
+      if (reduce) return;
+      if (visible && !wasVisible) raf = requestAnimationFrame(frame);
+      if (!visible) cancelAnimationFrame(raf);
+    });
+    observer.observe(canvas);
 
     function onResize() {
       size();
@@ -133,6 +144,7 @@ export default function Globe() {
 
     return () => {
       cancelAnimationFrame(raf);
+      observer.disconnect();
       window.removeEventListener("resize", onResize);
     };
   }, []);

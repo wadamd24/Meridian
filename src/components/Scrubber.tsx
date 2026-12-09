@@ -60,7 +60,7 @@ export default function Scrubber() {
             <button
               key={d}
               type="button"
-              aria-label={`Day ${d}`}
+              aria-label={`Day ${String(d).padStart(2, "0")}`}
               aria-pressed={d === day}
               className={KEY_DAYS.includes(d) ? "key" : undefined}
               onClick={() => setDay(d)}
