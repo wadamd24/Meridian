@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, IBM_Plex_Mono, Unbounded } from "next/font/google";
 import "./globals.css";
+// Title and description reuse the approved page's own words (hero headline and lead). No new claims.
+import { DESCRIPTION, TITLE } from "@/lib/site-copy";
 
 const display = Unbounded({
   subsets: ["latin"],
@@ -23,16 +25,42 @@ const mono = IBM_Plex_Mono({
   display: "swap",
 });
 
+// The domain is added at launch (see the draft banner). Until then, use the Vercel URL so share images resolve.
+function siteUrl(): URL {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  const vercel =
+    process.env.VERCEL_ENV === "production" ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+  if (explicit) return new URL(explicit);
+  if (vercel) return new URL(`https://${vercel}`);
+  return new URL(`http://localhost:${process.env.PORT ?? 3000}`);
+}
+
 export const metadata: Metadata = {
-  title: "Meridian",
-  description:
-    "Meridian builds web products for Nigerian startups and businesses. Fixed scope, fixed price, fixed date, live in 14 days.",
+  metadataBase: siteUrl(),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "Meridian",
+  openGraph: {
+    type: "website",
+    siteName: "Meridian",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "en_NG",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#070b12",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

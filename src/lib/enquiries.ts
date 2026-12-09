@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import type { EnquiryField } from "./enquiry-rules";
 
 export type ContactMethod = "whatsapp" | "email";
 
@@ -13,7 +14,7 @@ export type EnquiryInput = {
 export type ParseResult =
   | { kind: "ok"; value: EnquiryInput }
   | { kind: "spam" }
-  | { kind: "invalid"; error: string };
+  | { kind: "invalid"; error: string; field: EnquiryField };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^\+?[0-9][0-9 ()-]{6,18}[0-9]$/;
@@ -32,17 +33,21 @@ export function parseEnquiry(form: FormData): ParseResult {
   const method = field(form, "contactMethod");
   const contactValue = field(form, "contactValue");
 
-  if (!name || name.length > 120) return { kind: "invalid", error: "Add your name." };
-  if (business.length > 160) return { kind: "invalid", error: "Business name is too long." };
-  if (!need || need.length > 2000) return { kind: "invalid", error: "Tell us what you need, in a few lines." };
+  if (!name || name.length > 120) return { kind: "invalid", error: "Add your name.", field: "name" };
+  if (business.length > 160) return { kind: "invalid", error: "Business name is too long.", field: "business" };
+  if (!need || need.length > 2000) return { kind: "invalid", error: "Tell us what you need, in a few lines.", field: "need" };
   if (method !== "whatsapp" && method !== "email") {
-    return { kind: "invalid", error: "Choose WhatsApp or email." };
+    return { kind: "invalid", error: "Choose WhatsApp or email.", field: "contactMethod" };
   }
   if (method === "email" && !EMAIL.test(contactValue)) {
-    return { kind: "invalid", error: "Enter a valid email address." };
+    return { kind: "invalid", error: "Enter a valid email address.", field: "contactValue" };
   }
   if (method === "whatsapp" && !PHONE.test(contactValue)) {
-    return { kind: "invalid", error: "Enter a WhatsApp number with country code, e.g. +234 800 000 0000." };
+    return {
+      kind: "invalid",
+      error: "Enter a WhatsApp number with country code, e.g. +234 800 000 0000.",
+      field: "contactValue",
+    };
   }
 
   return {

@@ -1,6 +1,14 @@
 /* Layout: dark, single-theme "mission control". One gold meridian line runs through the page:
    the globe in the hero, the 14-day scrubber, and the progress bar in the preview window.
-   Baseline: design/approved.html (DESIGN.md §1). Tokens and rules are carried over unchanged. */
+   Baseline: design/approved.html (DESIGN.md §1). Tokens and rules are carried over unchanged,
+   except where IMPROVEMENTS.md logs a change. */
+
+/* One glyph each: the naira sign. Listed first in each font stack so the ₦ in the prices does not
+   pull in the full latin-ext font files (~180 KiB). See src/app/fonts/README.md. */
+@font-face { font-family: "Meridian Naira Display"; src: url("./fonts/naira-unbounded.woff2") format("woff2"); font-weight: 500 700; font-display: swap; unicode-range: U+20A6; }
+@font-face { font-family: "Meridian Naira Body"; src: url("./fonts/naira-inter.woff2") format("woff2"); font-weight: 400 600; font-display: swap; unicode-range: U+20A6; }
+@font-face { font-family: "Meridian Naira Mono"; src: url("./fonts/naira-plex-mono.woff2") format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+20A6; }
+
 :root {
   color-scheme: dark;
   --bg: #070b12;
@@ -14,9 +22,10 @@
   --gold-soft: rgba(242,181,68,0.14);
   --cyan: #6fd6f2;
   --good: #4fd39a;
-  --display: var(--font-display), "Segoe UI", system-ui, sans-serif;
-  --body: var(--font-body), system-ui, -apple-system, sans-serif;
-  --mono: var(--font-mono), ui-monospace, Menlo, monospace;
+  --field-edge: rgba(176,198,230,0.5); /* form field borders: 3.45:1 (WCAG 1.4.11); --edge-strong is 1.96:1 */
+  --display: "Meridian Naira Display", var(--font-display), "Segoe UI", system-ui, sans-serif;
+  --body: "Meridian Naira Body", var(--font-body), system-ui, -apple-system, sans-serif;
+  --mono: "Meridian Naira Mono", var(--font-mono), ui-monospace, Menlo, monospace;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
@@ -64,7 +73,16 @@ nav { display: flex; justify-content: space-between; align-items: center; paddin
   box-shadow: 0 0 0 1px rgba(242,181,68,0.5), 0 8px 30px rgba(242,181,68,0.25);
 }
 .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge-strong); }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--cyan); outline-offset: 3px;
+}
+.enquiry input:focus-visible, .enquiry textarea:focus-visible { outline-offset: 1px; border-color: var(--cyan); }
+.skip {
+  position: absolute; left: 16px; top: 8px; z-index: 10; transform: translateY(-200%);
+  background: var(--panel-solid); color: var(--ink); font-weight: 600; text-decoration: none;
+  padding: 12px 18px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--edge-strong);
+}
+.skip:focus, .skip:focus-visible { transform: none; }
 
 /* Hero */
 .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; padding-block: 40px 72px; }
@@ -109,8 +127,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-
 .progress { height: 3px; background: var(--edge); }
 .progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--cyan)); transition: width 0.5s ease; }
 .app { display: grid; grid-template-columns: 150px 1fr; min-height: 300px; }
-@media (max-width: 520px) { .app { grid-template-columns: 1fr; } .side { display: none; } }
+/* The phone rule comes after .side: in the approved file it came first, so .side's display: grid overrode it. */
 .side { border-right: 1px solid var(--edge); padding: 16px; display: grid; gap: 10px; align-content: start; }
+@media (max-width: 520px) { .app { grid-template-columns: 1fr; } .side { display: none; } }
 .mainpane { padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
 .blk { border-radius: 8px; background: rgba(255,255,255,0.05); transition: background 0.4s ease, opacity 0.4s ease; }
 .blk.line { height: 10px; }
@@ -176,18 +195,23 @@ details p { margin-top: 10px; color: var(--muted); }
 /* Enquiry form and admin (DESIGN.md §2) */
 .enquiry { display: grid; gap: 16px; width: 100%; max-width: 560px; text-align: left; }
 .enquiry label, .enquiry fieldset { display: grid; gap: 6px; font: 500 0.78rem var(--mono); color: var(--muted); letter-spacing: 0.04em; min-width: 0; }
-.enquiry label span em { font-style: normal; opacity: 0.7; }
+.enquiry label span em { font-style: normal; }
+.enquiry .form-note { font: 400 0.9rem var(--body); color: var(--muted); margin: 0; }
 .enquiry input, .enquiry textarea {
-  font: 400 1rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--edge-strong);
+  font: 400 1rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--field-edge);
   border-radius: 10px; padding: 12px 14px; min-height: 48px; width: 100%; resize: vertical;
 }
-.enquiry input::placeholder, .enquiry textarea::placeholder { color: rgba(147,162,184,0.6); }
+.enquiry input::placeholder, .enquiry textarea::placeholder { color: var(--muted); opacity: 1; }
+.enquiry [aria-invalid="true"] { border-color: #ffb4a8; }
 .enquiry fieldset { border: 0; padding: 0; margin: 0; }
 .enquiry legend { padding: 0; margin-bottom: 6px; }
 .enquiry .method { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .enquiry .method legend { grid-column: 1 / -1; }
-.enquiry .choice { display: flex; align-items: center; gap: 10px; font: 500 0.95rem var(--body); color: var(--ink); border: 1px solid var(--edge-strong); border-radius: 10px; padding: 0 14px; min-height: 48px; cursor: pointer; }
-.enquiry .choice input { width: 18px; height: 18px; min-height: 0; accent-color: var(--gold); }
+.enquiry .choice { display: flex; align-items: center; gap: 10px; font: 500 0.95rem var(--body); color: var(--ink); border: 1px solid var(--field-edge); border-radius: 10px; padding: 0 14px; min-height: 48px; cursor: pointer; }
+.enquiry .choice:has(input:checked) { border-color: var(--gold); }
+.enquiry .choice:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.enquiry .choice input:focus-visible { outline: none; }
+.enquiry .choice input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--gold); }
 .enquiry .btn { width: 100%; }
 .enquiry .btn:disabled { opacity: 0.6; cursor: default; }
 .enquiry-error { color: #ffb4a8; font-size: 0.95rem; margin: 0; }
@@ -203,4 +227,8 @@ details p { margin-top: 10px; color: var(--muted); }
 
 footer { padding-block: 40px; color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 
-@media (prefers-reduced-motion: reduce) { .progress div, .blk { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+main:focus { outline: none; }
+@media (max-width: 480px) { .final { padding: 40px 16px; } }

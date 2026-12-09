@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Source for the icons and the social image (see scripts/make-brand-assets.mjs).
+     Uses only approved-design elements: the nav mark, the MERIDIAN wordmark, the hero eyebrow and headline
+     (word for word), the globe with its gold meridian, and the :root palette. No price, proof or new claim.
+     Note: this page loads Unbounded and IBM Plex Mono from fonts.googleapis.com, only while the assets are being
+     generated on a developer machine. The live site never loads it and makes no request to Google. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Mono:wght@500&display=block">
+<style>
+  :root { --bg:#070b12; --edge:rgba(176,198,230,0.14); --ink:#eef3fa; --muted:#93a2b8; --gold:#f2b544; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: transparent; }
+  .icon { width: var(--s); height: var(--s); display: grid; place-items: center; background: var(--bg); }
+  .icon.rounded { border-radius: 22%; }
+  .icon svg { width: 84%; height: 84%; }
+  .og { width: 1200px; height: 630px; position: relative; overflow: hidden; color: var(--ink);
+    background: radial-gradient(900px 500px at 85% -10%, rgba(111,214,242,0.10), transparent 60%),
+      radial-gradient(700px 500px at -10% 30%, rgba(242,181,68,0.07), transparent 60%), var(--bg); }
+  .og::after { content: ""; position: absolute; inset: 0; opacity: 0.25;
+    background-image: linear-gradient(var(--edge) 1px, transparent 1px), linear-gradient(90deg, var(--edge) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%); }
+  .og .copy { position: absolute; left: 80px; top: 72px; bottom: 72px; width: 620px; display: flex; flex-direction: column; justify-content: space-between; z-index: 1; }
+  .logo { font: 700 30px "Unbounded"; letter-spacing: 0.04em; display: flex; align-items: center; gap: 16px; }
+  .logo svg { width: 48px; height: 48px; }
+  .eyebrow { font: 500 20px "IBM Plex Mono"; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 24px; }
+  h1 { font: 700 60px/1.08 "Unbounded"; letter-spacing: -0.02em; white-space: nowrap; }
+  .gold { color: var(--gold); }
+  .og canvas { position: absolute; right: 30px; top: 95px; width: 440px; height: 440px; }
+</style>
+</head>
+<body>
+<template id="mark">
+  <svg viewBox="0 0 28 28" aria-hidden="true">
+    <circle cx="14" cy="14" r="12" fill="none" stroke="#93a2b8" stroke-width="SW1" />
+    <ellipse cx="14" cy="14" rx="5" ry="12" fill="none" stroke="#f2b544" stroke-width="SW2" />
+  </svg>
+</template>
+<div id="stage"></div>
+<script>
+  const mark = (sw1 = 1.5, sw2 = 2) => document.getElementById("mark").innerHTML.replace("SW1", sw1).replace("SW2", sw2);
+  const stage = document.getElementById("stage");
+  const params = new URLSearchParams(location.search);
+  const kind = params.get("kind");
+  if (kind === "icon") {
+    const s = +params.get("size");
+    // Small sizes get slightly heavier strokes so the mark stays legible in a browser tab.
+    const small = s <= 48;
+    stage.innerHTML = `<div class="icon ${params.get("rounded") ? "rounded" : ""}" style="--s:${s}px">${mark(small ? 2.4 : 1.5, small ? 3 : 2)}</div>`;
+  } else {
+    stage.innerHTML = `<div class="og"><div class="copy">
+      <div class="logo">${mark()}MERIDIAN</div>
+      <div><div class="eyebrow">Product studio · Nigeria</div>
+      <h1>Your product,<br>live in <span class="gold">14&nbsp;days.</span></h1></div>
+    </div><canvas width="880" height="880"></canvas></div>`;
+    drawGlobe(stage.querySelector("canvas"));
+  }
+  // Same drawing as src/components/Globe.tsx, frozen on day 14 (the reduced-motion state).
+  function drawGlobe(canvas) {
+    const ctx = canvas.getContext("2d"); ctx.scale(2, 2);
+    const w = 440, rot = 0.6, day = 14;
+    const proj = (lat, lon) => { const R = w * 0.4, c = w / 2, tilt = 0.35;
+      const x = Math.cos(lat) * Math.sin(lon + rot), y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lon + rot);
+      return [c + x * R, c - (y * Math.cos(tilt) - z * Math.sin(tilt)) * R, y * Math.sin(tilt) + z * Math.cos(tilt)]; };
+    const line = (pts, color, width) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i];
+      ctx.strokeStyle = color; ctx.globalAlpha = (a[2] + b[2]) / 2 > 0 ? 1 : 0.18; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.globalAlpha = 1; };
+    const g = ctx.createRadialGradient(w * 0.42, w * 0.38, w * 0.05, w / 2, w / 2, w * 0.42);
+    g.addColorStop(0, "rgba(111,214,242,0.10)"); g.addColorStop(1, "rgba(111,214,242,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(w / 2, w / 2, w * 0.4, 0, Math.PI * 2); ctx.fill();
+    const grid = "rgba(176,198,230,0.35)", d = Math.PI / 180;
+    for (let la = -60; la <= 60; la += 30) { const p = []; for (let lo = 0; lo <= 360; lo += 6) p.push(proj(la * d, lo * d)); line(p, grid, 0.8); }
+    for (let lo = 0; lo < 360; lo += 30) { const p = []; for (let la = -90; la <= 90; la += 6) p.push(proj(la * d, lo * d)); line(p, grid, 0.8); }
+    const full = [], lit = [];
+    for (let la = -90; la <= 90; la += 3) { const p = proj(la * d, 0); full.push(p); if ((la + 90) / 180 <= day / 14) lit.push(p); }
+    line(full, "rgba(242,181,68,0.25)", 2);
+    ctx.shadowColor = "rgba(242,181,68,0.8)"; ctx.shadowBlur = 12; line(lit, "#f2b544", 3); ctx.shadowBlur = 0;
+    const t = lit[lit.length - 1]; ctx.fillStyle = "#f2b544"; ctx.beginPath(); ctx.arc(t[0], t[1], 5, 0, Math.PI * 2); ctx.fill();
+  }
+</script>
+</body>
+</html>
