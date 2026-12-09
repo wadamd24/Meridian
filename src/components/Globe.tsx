@@ -21,6 +21,7 @@ export default function Globe() {
     let last = 0;
     let raf = 0;
     let visible = true;
+    let pausedAt = 0;
 
     function size() {
       if (!canvas || !ctx) return;
@@ -122,8 +123,15 @@ export default function Globe() {
       const wasVisible = visible;
       visible = entry.isIntersecting;
       if (reduce) return;
-      if (visible && !wasVisible) raf = requestAnimationFrame(frame);
-      if (!visible) cancelAnimationFrame(raf);
+      if (visible && !wasVisible) {
+        // Shift the clock by the time spent off screen, so the day counter carries on instead of jumping.
+        last += performance.now() - pausedAt;
+        raf = requestAnimationFrame(frame);
+      }
+      if (!visible && wasVisible) {
+        pausedAt = performance.now();
+        cancelAnimationFrame(raf);
+      }
     });
     observer.observe(canvas);
 
