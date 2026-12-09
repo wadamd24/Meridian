@@ -173,6 +173,34 @@ details p { margin-top: 10px; color: var(--muted); }
   background: radial-gradient(600px 240px at 50% 0%, rgba(242,181,68,0.14), transparent 70%), var(--panel-solid); }
 .final p { margin: 0 auto; }
 .ph { font: 500 0.8rem var(--mono); color: var(--muted); border: 1px dashed var(--edge-strong); padding: 10px 14px; border-radius: 10px; }
+/* Enquiry form and admin (DESIGN.md §2) */
+.enquiry { display: grid; gap: 16px; width: 100%; max-width: 560px; text-align: left; }
+.enquiry label, .enquiry fieldset { display: grid; gap: 6px; font: 500 0.78rem var(--mono); color: var(--muted); letter-spacing: 0.04em; min-width: 0; }
+.enquiry label span em { font-style: normal; opacity: 0.7; }
+.enquiry input, .enquiry textarea {
+  font: 400 1rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--edge-strong);
+  border-radius: 10px; padding: 12px 14px; min-height: 48px; width: 100%; resize: vertical;
+}
+.enquiry input::placeholder, .enquiry textarea::placeholder { color: rgba(147,162,184,0.6); }
+.enquiry fieldset { border: 0; padding: 0; margin: 0; }
+.enquiry legend { padding: 0; margin-bottom: 6px; }
+.enquiry .method { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.enquiry .method legend { grid-column: 1 / -1; }
+.enquiry .choice { display: flex; align-items: center; gap: 10px; font: 500 0.95rem var(--body); color: var(--ink); border: 1px solid var(--edge-strong); border-radius: 10px; padding: 0 14px; min-height: 48px; cursor: pointer; }
+.enquiry .choice input { width: 18px; height: 18px; min-height: 0; accent-color: var(--gold); }
+.enquiry .btn { width: 100%; }
+.enquiry .btn:disabled { opacity: 0.6; cursor: default; }
+.enquiry-error { color: #ffb4a8; font-size: 0.95rem; margin: 0; }
+.enquiry-done { font: 500 1rem var(--display); color: var(--good); margin: 0 auto; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.admin { max-width: 960px; }
+.admin-h { font-size: 1.6rem; margin-bottom: 8px; }
+.table-wrap { overflow-x: auto; margin-top: 16px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.admin-table th, .admin-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--edge); vertical-align: top; }
+.admin-table th { font: 500 0.72rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.admin-table .need { max-width: 360px; white-space: pre-wrap; }
+
 footer { padding-block: 40px; color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 
 @media (prefers-reduced-motion: reduce) { .progress div, .blk { transition: none; } }
