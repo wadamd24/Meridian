@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitEnquiry } from "@/app/actions";
-import { EMAIL_PATTERN, PHONE_PATTERN } from "@/lib/enquiry-rules";
+import { blocksSubmit, EMAIL_PATTERN, PHONE_PATTERN } from "@/lib/enquiry-rules";
 import { IDLE } from "@/lib/form-state";
 
 const ERROR_ID = "enquiry-error";
@@ -22,8 +22,24 @@ export default function EnquiryForm() {
   useEffect(() => {
     if (state.status !== "error" || !state.field) return;
     const el = formRef.current?.elements.namedItem(state.field);
-    if (el instanceof HTMLElement) el.focus();
+    // A radio group comes back as a RadioNodeList: focus the checked radio (or the first one).
+    const target = el instanceof RadioNodeList ? (Array.from(el).find((r) => (r as HTMLInputElement).checked) ?? el[0]) : el;
+    if (target instanceof HTMLElement) target.focus();
   }, [state]);
+
+  // The form sets noValidate so it can run the browser's checks itself, minus the strict built-in email
+  // check (see blocksSubmit). The first field that fails gets the browser's usual message and focus.
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    for (const el of Array.from(e.currentTarget.elements)) {
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || el.name === "website") continue;
+      if (blocksSubmit(el.validity)) {
+        e.preventDefault();
+        el.reportValidity();
+        el.focus();
+        return;
+      }
+    }
+  }
 
   if (state.status === "ok") {
     return (
@@ -36,7 +52,7 @@ export default function EnquiryForm() {
   const whatsapp = method === "whatsapp";
 
   return (
-    <form action={action} className="enquiry" ref={formRef}>
+    <form action={action} className="enquiry" ref={formRef} noValidate onSubmit={onSubmit}>
       <p className="form-note">All fields are required unless marked optional.</p>
       <label>
         <span>Your name</span>

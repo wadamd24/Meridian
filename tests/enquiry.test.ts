@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseEnquiry } from "../src/lib/enquiries.ts";
-import { EMAIL_PATTERN, ENQUIRY_FIELDS, PHONE_PATTERN } from "../src/lib/enquiry-rules.ts";
+import { blocksSubmit, EMAIL_PATTERN, ENQUIRY_FIELDS, PHONE_PATTERN } from "../src/lib/enquiry-rules.ts";
 import { echoValues } from "../src/lib/form-state.ts";
 
 function form(fields: Record<string, string>): FormData {
@@ -63,4 +63,18 @@ test("echoValues copies only the named text fields, capped in length", () => {
   assert.deepEqual(Object.keys(out).sort(), [...ENQUIRY_FIELDS].sort());
   assert.equal(out.need.length, 2000);
   assert.equal(out.website, undefined);
+});
+
+test("the browser's strict email check never blocks an address the server accepts", () => {
+  const none = { valid: false, valueMissing: false, typeMismatch: false, patternMismatch: false, tooLong: false, tooShort: false, badInput: false, customError: false };
+  // Chrome flags `adé@biz.ng` as typeMismatch for type="email"; the server accepts it.
+  assert.equal(blocksSubmit({ ...none, typeMismatch: true }), false);
+  const accented = { ...valid, contactMethod: "email", contactValue: "adé@biz.ng" };
+  assert.equal(parseEnquiry(form(accented)).kind, "ok");
+  assert.ok(new RegExp(`^(?:${EMAIL_PATTERN})$`, "v").test("adé@biz.ng"));
+  // Every other failed check still stops the form.
+  for (const k of ["valueMissing", "patternMismatch", "tooLong", "tooShort", "badInput", "customError"] as const) {
+    assert.equal(blocksSubmit({ ...none, [k]: true }), true, k);
+  }
+  assert.equal(blocksSubmit({ ...none, valid: true }), false);
 });
