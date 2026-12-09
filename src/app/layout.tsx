@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, IBM_Plex_Mono, Unbounded } from "next/font/google";
 import "./globals.css";
+// Title and description reuse the approved page's own words (hero headline and lead). No new claims.
+import { DESCRIPTION, TITLE } from "@/lib/site-copy";
 
 const display = Unbounded({
   subsets: ["latin"],
@@ -22,11 +24,6 @@ const mono = IBM_Plex_Mono({
   variable: "--font-mono",
   display: "swap",
 });
-
-// Title and description reuse the approved page's own words (hero headline and lead). No new claims.
-const TITLE = "Meridian · Your product, live in 14 days";
-const DESCRIPTION =
-  "Meridian builds web products for Nigerian startups and businesses. Fixed scope, fixed price, fixed date, and a live preview you can open from day three.";
 
 // The domain is added at launch (see the draft banner). Until then, use the Vercel URL so share images resolve.
 function siteUrl(): URL {
